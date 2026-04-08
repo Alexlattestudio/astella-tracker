@@ -259,6 +259,7 @@ async function loadState() {
   for(let m=3;m<=11;m++){if(!S.months[m])S.months[m]=dM();CK.forEach(k=>{if(!S.months[m][k])S.months[m][k]=dC();const c=S.months[m][k];if(!c.deliverables)c.deliverables=[];if(!c.startDate)c.startDate='';if(!c.endDate)c.endDate=''})}
   if(!S.exp)S.exp={};if(!S.chE)S.chE={};if(!S.af)S.af='all';if(!S.fbOpen)S.fbOpen={};if(!S.expDel)S.expDel={};if(S.selDay===undefined)S.selDay=null;
   syncStatus = 'saved'; updateSyncBadge();
+  S.tab = 'dashboard'; // Always land on dashboard
   R();
 }
 
