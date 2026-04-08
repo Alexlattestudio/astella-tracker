@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Astella Command Centre</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--ink:#1A1A2E;--cream:#FAF7F2;--warm:#C4956A;--warm-light:#E8D5C4;--warm-dark:#A07850;
+--gold:#FEDB4A;--gold-light:#FEF0A0;--gold-bg:#FFF8D6;
+--sage:#7A8B6F;--sage-light:#D4DDD0;--rose:#C17B7B;--rose-light:#F0D8D8;
+--white:#FFF;--g100:#F5F5F5;--g200:#EBEBEB;--g300:#D4D4D4;--g500:#888;--g700:#555;
+--radius:12px;--rs:8px;--shadow:0 2px 20px rgba(26,26,46,.06);
+--red:#D63031;--red-light:#FBEAEA;--orange:#E17055;--orange-light:#FFF0EB;
+--green:#5A9E6F;--green-light:#E8F5EC;--blue:#4A7BA7;--blue-light:#D6E4F0;
+--purple:#6C5CE7;--purple-light:#E8E0F0;
+--title-font:'Times New Roman',Times,serif;
+--body-font:Helvetica,'Helvetica Neue',Arial,sans-serif;
+--title-ls:-0.08em;--body-ls:-0.07em;--dark:#2D2D2D;
+}
+body{font-family:var(--body-font);letter-spacing:var(--body-ls);background:var(--cream);color:var(--ink);min-height:100vh;font-size:15px}
+h1,h2,h3,h4,.cd-t,.cal-title{font-family:var(--title-font)!important;letter-spacing:var(--title-ls)!important}
+.hdr{background:var(--dark);padding:16px 28px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+.hdr h1{font-family:var(--title-font);letter-spacing:var(--title-ls);color:var(--white);font-size:20px;font-weight:400}
+.hdr h1 em{font-style:normal;color:var(--gold)}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.badge{background:rgba(254,219,74,.15);color:var(--gold);padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.sv{background:var(--gold);color:var(--dark);border:none;padding:7px 18px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;font-family:var(--body-font)}
+.sv:hover{background:var(--warm);color:var(--white)}.sv.saved{background:var(--sage);color:var(--white)}
+.wrap{max-width:1260px;margin:0 auto;padding:20px 16px}
+.tabs{display:flex;gap:2px;margin-bottom:20px;background:var(--white);border-radius:var(--radius);padding:3px;box-shadow:var(--shadow);flex-wrap:wrap}
+.tb{flex:0 1 auto;padding:10px 12px;background:none;border:none;font-family:var(--body-font);letter-spacing:var(--body-ls);font-size:13px;font-weight:500;color:var(--g500);cursor:pointer;border-radius:var(--rs);transition:all .2s;white-space:nowrap;position:relative}
+.tb.on{background:var(--ink);color:var(--cream);font-weight:600}
+.tb:hover:not(.on){color:var(--ink);background:var(--g100)}
+.notif{position:absolute;top:2px;right:2px;background:var(--red);color:var(--white);font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.cd{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.cd-h{padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.cd-t{font-size:18px;font-weight:700}
+.cd-b{padding:0 18px 18px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.kpi-card{background:var(--white);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card.k0::before{background:var(--gold)}.kpi-card.k1::before{background:var(--green)}.kpi-card.k2::before{background:var(--blue)}.kpi-card.k3::before{background:var(--orange)}.kpi-card.k4::before{background:var(--red)}
+.kl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--g500);margin-bottom:4px}
+.kv{font-family:var(--title-font);letter-spacing:var(--title-ls);font-size:28px;font-weight:700}
+
+/* Calendar */
+.cal{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;padding:16px}
+.cal-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.cal-title{font-size:19px;font-weight:700}
+.cal-nav{display:flex;gap:6px}
+.cal-btn{background:var(--g100);border:none;width:34px;height:34px;border-radius:var(--rs);cursor:pointer;font-size:18px;color:var(--ink);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.cal-btn:hover{background:var(--gold);color:var(--dark)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day-hd{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--g500);text-align:center;padding:6px 0}
+.cal-cell{text-align:left;padding:5px;border-radius:6px;font-size:13px;position:relative;min-height:80px;border:1px solid var(--g200);display:flex;flex-direction:column}
+.cal-cell:hover{border-color:var(--warm)}.cal-cell.empty{border:none;min-height:0;pointer-events:none}
+.cal-cell.today{background:var(--ink);color:var(--cream);border-color:var(--ink)}.cal-cell.wknd{background:var(--g100)}
+.cal-cell .cn{font-weight:700;margin-bottom:3px;font-size:13px}
+.cpip{font-size:9px;padding:2px 4px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;margin-bottom:1px;max-width:100%}
+.p0{background:var(--red-light);color:var(--red)}.p1{background:var(--orange-light);color:var(--orange)}.p2{background:var(--blue-light);color:var(--blue)}.p3{background:var(--purple-light);color:var(--purple)}
+.cbar{height:5px;border-radius:3px;position:absolute;bottom:2px;pointer-events:none}
+
+/* Campaign cards */
+.cc{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden;border-left:4px solid var(--red)}
+.cc.c0{border-left-color:var(--red)}.cc.c1{border-left-color:var(--orange)}.cc.c2{border-left-color:var(--blue)}.cc.c3{border-left-color:var(--purple)}
+.cch{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:background .15s}
+.cch:hover{background:var(--g100)}
+.clbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px}
+.clbl.c0{color:var(--red)}.clbl.c1{color:var(--orange)}.clbl.c2{color:var(--blue)}.clbl.c3{color:var(--purple)}
+.cnm{font-family:var(--title-font);letter-spacing:var(--title-ls);font-size:18px;font-weight:700;margin-top:2px}
+.arw{font-size:14px;color:var(--g500);transition:transform .2s}.arw.open{transform:rotate(180deg)}
+.cbody{padding:0 18px 18px;display:none}.cbody.open{display:block}
+.cinfo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:8px}
+.cinfo2{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.fi{display:flex;flex-direction:column;gap:4px}
+.fi label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--g500)}
+.fi input,.fi select{border:1px solid var(--g200);border-radius:var(--rs);padding:8px 10px;font-family:var(--body-font);font-size:14px;color:var(--ink);outline:none;background:var(--white);width:100%}
+.fi input:focus,.fi select:focus{border-color:var(--gold)}
+
+/* Channel sections */
+.chs{margin-bottom:10px;border:1px solid var(--g200);border-radius:var(--rs);overflow:hidden}
+.chh{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:filter .15s}
+.chh:hover{filter:brightness(.96)}
+.chh span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.chc{font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.1)}
+.cha{font-size:12px;color:var(--g500);transition:transform .2s}.cha.open{transform:rotate(180deg)}
+.chb{display:none;padding:12px 14px;background:var(--white)}.chb.open{display:block}
+
+/* Deliverable rows */
+.dr{background:var(--g100);border-radius:var(--rs);padding:12px;margin-bottom:8px}
+.dr-top{display:grid;grid-template-columns:170px 1fr 110px 90px;gap:8px;align-items:center;margin-bottom:6px}
+.dr-mid{display:grid;grid-template-columns:1fr 100px 80px 36px;gap:8px;align-items:center}
+.dr select,.dr input{border:1px solid var(--g200);border-radius:6px;padding:6px 8px;font-family:var(--body-font);font-size:13px;color:var(--ink);outline:none;width:100%;background:var(--white)}
+.dr select:focus,.dr input:focus{border-color:var(--gold)}
+.dr .rm{background:none;border:none;color:var(--g300);cursor:pointer;font-size:18px;padding:2px}
+.dr .rm:hover{color:var(--rose)}
+.dr-link{display:flex;align-items:center;gap:6px;margin-top:6px}
+.dr-link input{flex:1;font-size:12px;padding:5px 8px}
+.dr-link a{font-size:12px;color:var(--blue);text-decoration:none;white-space:nowrap}
+.dr-link a:hover{text-decoration:underline}
+.dr-feedback{margin-top:6px;padding:8px 10px;border-radius:6px;font-size:12px;line-height:1.5}
+.dr-feedback.pending{background:var(--gold-bg);color:var(--warm-dark)}
+.dr-feedback.approved{background:var(--green-light);color:var(--green)}
+.dr-feedback.rejected{background:var(--red-light);color:var(--red)}
+.dr-feedback.changes{background:var(--orange-light);color:var(--orange)}
+.add-row{background:var(--g100);border:1px dashed var(--g300);border-radius:var(--rs);padding:8px;text-align:center;cursor:pointer;font-size:13px;color:var(--g500);font-weight:500;margin-top:8px;transition:all .15s}
+.add-row:hover{border-color:var(--gold);color:var(--ink);background:var(--gold-bg)}
+.sbtn{background:var(--ink);color:var(--cream);border:none;padding:5px 14px;border-radius:14px;font-family:var(--body-font);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.sbtn:hover{background:var(--gold);color:var(--dark)}
+.sbtn.resubmit{background:var(--orange)}
+
+/* Approvals */
+.appr{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;padding:18px;border-left:4px solid var(--orange)}
+.appr.st-approved{border-left-color:var(--green);opacity:.65}.appr.st-rejected{border-left-color:var(--red)}
+.appr.st-changes{border-left-color:var(--orange)}
+.appr-meta{font-size:12px;color:var(--g500);margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap}
+.appr-meta span{background:var(--g100);padding:2px 8px;border-radius:4px}
+.appr-title{font-size:16px;font-weight:600;margin-bottom:4px}
+.appr-detail{font-size:14px;color:var(--g700);margin-bottom:10px}
+.appr-link{font-size:12px;margin-bottom:10px}
+.appr-link a{color:var(--blue);text-decoration:none}.appr-link a:hover{text-decoration:underline}
+.appr-actions{display:flex;gap:8px;flex-wrap:wrap}
+.abtn{padding:7px 18px;border-radius:20px;font-family:var(--body-font);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s}
+.abtn-a{background:var(--green);color:var(--white)}.abtn-a:hover{background:#4a8a5f}
+.abtn-r{background:var(--red);color:var(--white)}.abtn-r:hover{background:#b33030}
+.abtn-c{background:var(--orange);color:var(--white)}.abtn-c:hover{background:#c4603a}
+.fb-box{margin-top:10px;display:none}.fb-box.open{display:block}
+.fb-box textarea{width:100%;border:1px solid var(--g200);border-radius:var(--rs);padding:10px;font-family:var(--body-font);font-size:13px;min-height:70px;outline:none;resize:vertical}
+.fb-box textarea:focus{border-color:var(--gold)}
+.fb-box .fb-submit{margin-top:8px}
+
+.sb{font-size:11px;padding:3px 8px;border-radius:6px;font-weight:600;display:inline-block;white-space:nowrap}
+.sb-ns{background:var(--g200);color:var(--g700)}.sb-ip{background:var(--blue-light);color:var(--blue)}
+.sb-rv{background:var(--orange-light);color:var(--orange)}.sb-cp{background:var(--green-light);color:var(--green)}
+.sb-pn{background:var(--gold-bg);color:var(--warm-dark)}.sb-ap{background:var(--green-light);color:var(--green)}
+.sb-rj{background:var(--red-light);color:var(--red)}.sb-nc{background:var(--orange-light);color:var(--orange)}
+
+.ftabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.ft{padding:6px 14px;border-radius:16px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--g200);background:var(--white);color:var(--g500);transition:all .15s}
+.ft.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}.ft:hover:not(.on){border-color:var(--warm);color:var(--ink)}
+
+.settings-section{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.settings-section h4{margin-bottom:8px}.settings-section p{font-size:14px;color:var(--g500);margin-bottom:12px}
+.bd{padding:8px 18px;border-radius:20px;font-family:var(--body-font);font-size:13px;font-weight:600;cursor:pointer;border:none;background:var(--ink);color:var(--cream);margin-right:8px;transition:all .2s}.bd:hover{background:#2a2a4e}
+.bl{padding:8px 18px;border-radius:20px;font-family:var(--body-font);font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--g200);background:var(--g100);color:var(--g700);margin-right:8px}.bl:hover{background:var(--g200)}
+.bx{padding:8px 18px;border-radius:20px;font-family:var(--body-font);font-size:13px;font-weight:600;cursor:pointer;border:none;background:var(--red);color:var(--white);margin-top:8px}.bx:hover{background:#b33030}
+
+@media(max-width:768px){.cinfo,.cinfo2{grid-template-columns:1fr 1fr}.dr-top,.dr-mid{grid-template-columns:1fr 1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Upcoming deliverables */
+.ud-item{background:var(--white);border-radius:var(--rs);border:1px solid var(--g200);margin-bottom:8px;overflow:hidden;transition:all .15s}
+.ud-item:hover{border-color:var(--warm);box-shadow:var(--shadow)}
+.ud-head{padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.ud-head .ud-color{width:4px;height:32px;border-radius:2px;flex-shrink:0}
+.ud-head .ud-info{flex:1}
+.ud-head .ud-title{font-weight:600;font-size:14px}
+.ud-head .ud-meta{font-size:12px;color:var(--g500);margin-top:2px}
+.ud-head .ud-right{text-align:right;flex-shrink:0}
+.ud-head .ud-due{font-size:12px;font-weight:600;color:var(--ink)}
+.ud-body{display:none;padding:0 14px 14px;border-top:1px solid var(--g200)}
+.ud-body.open{display:block}
+.ud-detail{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.ud-detail .ud-field{font-size:13px}
+.ud-detail .ud-field label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--g500);display:block;margin-bottom:2px}
+.ud-edit{margin-top:12px}
+.ud-edit button{background:var(--ink);color:var(--cream);border:none;padding:7px 18px;border-radius:16px;font-family:var(--body-font);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.ud-edit button:hover{background:var(--gold);color:var(--dark)}
+.cal-cell.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);z-index:1}
+.day-filter{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 14px;background:var(--gold-bg);border-radius:var(--rs);font-size:13px;font-weight:600;color:var(--warm-dark)}
+.day-filter button{background:none;border:none;font-size:14px;cursor:pointer;color:var(--g500);margin-left:auto}
+.day-filter button:hover{color:var(--red)}
+.als-bar{background:#000;padding:6px 0;text-align:center;border-bottom:1px solid #222}
+.als-bar span{font-family:Helvetica,'Helvetica Neue',Arial,sans-serif;color:rgba(255,255,255,.35);font-size:10px;letter-spacing:2px;text-transform:uppercase}
+.als-bar .als-name{font-weight:800;font-size:11px;letter-spacing:3px}
+.als-bar .als-studio{font-weight:400;font-size:9px;letter-spacing:4px}
+</style>
+</head>
+<body>
+<div class="als-bar"><span class="als-name">ALEX LATTE</span><br><span class="als-studio">STUDIO</span></div>
+<div class="hdr"><h1><em>Astella</em> &nbsp;Command Centre</h1><div class="hdr-r"><span class="badge">Campaign Tracker</span><button class="sv" onclick="doSave()" id="sv">Save</button></div></div>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="ct"></div></div>
+<input type="file" id="impf" accept=".json" style="display:none" onchange="impData(event)">
+
+<script>
+const CH={
+Website:{color:'#D6E4F0',dark:'#4A7BA7',sc:{'Structural Changes':['Dedicated landing page','Dedicated campaign page','Homepage takeover','Navigation highlights','Featured collections'],'Visual Assets':['Homepage banners','Section banners','Hero images','Campaign thumbnails','Category highlights'],'Behavioural Elements':['Pop-ups','Announcement bars','Limited-time callouts','Lead capture overlays','Exit intent prompts'],'Conversion Mechanisms':['Consultation booking flows','Campaign-specific offers','Email sign-up incentives','Bundled product features','Cross-sell modules'],'Automation & Flows':['Abandoned cart sequences','Browse abandonment flows','Post-purchase flows','Lead nurturing emails','Campaign follow-up emails','Reminder sequences']}},
+'Email & CRM':{color:'#E8D5C4',dark:'#A07850',sc:{'Campaign Communications':['Announcement emails','Storytelling emails','Reminder emails','Last chance emails','Educational sequences'],'Behavioural Flows':['Welcome sequence alignment','Lead nurturing flows','Re-engagement campaigns','Clienteling follow-ups','VIP or repeat client targeting'],'Relationship-Building':['Behind the campaign story','Craftsmanship highlights','Designer notes','Collection narratives']}},
+'In-Store':{color:'#D4DDD0',dark:'#7A8B6F',sc:{'Visual Presence':['Window displays','Campaign visuals','Screens / showroom displays','Printed panels','Roll-up banners'],'Printed Materials':['Leaflets','Lookbooks','Product cards','Campaign cards','Event invites'],'Behavioural Triggers':['Staff talking points','Consultation scripts','Campaign-specific offers','Product spotlighting']}},
+'Social Media':{color:'#E8E0F0',dark:'#6B5B8D',sc:{'Core Campaign Assets':['Hero posts','Campaign reels','Supporting visuals','Detail posts','Story sequences'],'Extended Expressions':['Behind-the-scenes content','Educational pieces','Founder commentary','Product deep dives','Testimonial integration'],'Momentum Layers':['Reminder posts','Micro-content adaptations','Variations by product','Cutdowns from hero assets']}},
+'Paid Media':{color:'#FDF0E0',dark:'#C4783C',sc:{'Paid Social Campaigns':['Awareness ads','Engagement ads','Conversion ads','Retargeting ads'],'Retargeting Layers':['Website visitor retargeting','Product viewer retargeting','Cart abandonment ads','Email list retargeting'],'Funnel-Specific Ads':['Lead capture ads','Consultation booking ads','Campaign reinforcement ads']}},
+'PR & Brand':{color:'#F0D8D8',dark:'#C17B7B',sc:{'Editorial Opportunities':['Press outreach','Digital features','Styled shoots','Interviews'],'Narrative Building':['Brand storytelling pieces','Founder-led stories','Collection narratives','Craftsmanship angles'],'Authority Building':['Expert commentary','Industry positioning','Brand perception shaping']}}};
+const TY=['A. Traffic & Discovery','B. Conversion & Seasonal','C. Inventory & Focus','D. Transition','E. Trust & Authority','F. Brand Storytelling','G. Signature Product / Collection'];
+const ST=['Planning','Active','Paused','Complete'];
+const DS=['Not Started','In Progress','Review','Complete'];
+const GL=['Brand awareness','Sales focused','Reach','Recall','Brand perception shift','Engagement quality','Enquiries','Bookings','Leads','Sales','Click-through','Education & consultation','Brand event','Lead generation','Trust building','Position reinforcement'];
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const CC=['#D63031','#E17055','#0984E3','#6C5CE7'];
+const CL=['Main Campaign','Supporting 1','Supporting 2','Supporting 3'];
+const CK=['main','sup1','sup2','sup3'];
+const SK='astella-v3';
+
+function dC(){return{name:'',type:'',goal:'',status:'Planning',startDate:'',endDate:'',deliverables:[]}}
+function dM(){const o={};CK.forEach(k=>o[k]=dC());return o}
+function dS(){const ms={};for(let m=3;m<=11;m++)ms[m]=dM();return{months:ms,tab:'dashboard',calM:new Date().getMonth(),calY:2026,exp:{},chE:{},af:'all',fbOpen:{},selDay:null,expDel:{}}}
+
+let S;try{const s=localStorage.getItem(SK);S=s?JSON.parse(s):dS()}catch(e){S=dS()}
+for(let m=3;m<=11;m++){if(!S.months[m])S.months[m]=dM();CK.forEach(k=>{if(!S.months[m][k])S.months[m][k]=dC();const c=S.months[m][k];if(!c.deliverables)c.deliverables=[];if(!c.startDate)c.startDate='';if(!c.endDate)c.endDate=''})}
+if(!S.exp)S.exp={};if(!S.chE)S.chE={};if(!S.af)S.af='all';if(!S.fbOpen)S.fbOpen={};if(!S.expDel)S.expDel={};if(S.selDay===undefined)S.selDay=null;
+
+function doSave(){localStorage.setItem(SK,JSON.stringify(S));const b=document.getElementById('sv');b.textContent='Saved';b.classList.add('saved');setTimeout(()=>{b.textContent='Save';b.classList.remove('saved')},1500)}
+function e(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function allD(){const o=[];for(let m=3;m<=11;m++)CK.forEach((k,ki)=>{const c=S.months[m][k];(c.deliverables||[]).forEach((d,di)=>{o.push({...d,month:m,ck:k,ci:ki,cn:c.name,ct:c.type,di:di})})});return o}
+function pCnt(){return allD().filter(d=>d.approval==='Pending'||d.approval==='Needs Changes').length}
+
+function rTabs(){
+const pc=pCnt();
+const ts=[{id:'dashboard',l:'Dashboard'}];
+for(let m=3;m<=11;m++)ts.push({id:'m'+m,l:MN[m]});
+ts.push({id:'approvals',l:'Approvals',n:pc});
+ts.push({id:'framework',l:'Framework'});
+ts.push({id:'settings',l:'Settings'});
+document.getElementById('tabs').innerHTML=ts.map(t=>`<button class="tb${S.tab===t.id?' on':''}" onclick="go('${t.id}')">${t.l}${t.n?`<span class="notif">${t.n}</span>`:''}</button>`).join('')}
+
+function go(id){S.tab=id;R()}
+function R(){rTabs();const el=document.getElementById('ct');
+if(S.tab==='dashboard')rDash(el);
+else if(S.tab==='approvals')rAppr(el);
+else if(S.tab==='framework')rFw(el);
+else if(S.tab==='settings')rSet(el);
+else if(S.tab.startsWith('m'))rMon(el,parseInt(S.tab.slice(1)))}
+
+// ── Dashboard ──
+function rDash(el){
+const a=allD();const t=a.length,dn=a.filter(d=>d.status==='Complete').length,ip=a.filter(d=>d.status==='In Progress').length,rv=a.filter(d=>d.status==='Review').length,pn=a.filter(d=>d.approval==='Pending').length;
+el.innerHTML=`<div class="kpi-grid">
+<div class="kpi-card k0"><div class="kl">Total Deliverables</div><div class="kv">${t}</div></div>
+<div class="kpi-card k1"><div class="kl">Complete</div><div class="kv" style="color:var(--green)">${dn}</div></div>
+<div class="kpi-card k2"><div class="kl">In Progress</div><div class="kv" style="color:var(--blue)">${ip}</div></div>
+<div class="kpi-card k3"><div class="kl">In Review</div><div class="kv" style="color:var(--orange)">${rv}</div></div>
+<div class="kpi-card k4"><div class="kl">Pending Approval</div><div class="kv" style="color:var(--red)">${pn}</div></div>
+</div>${rCal()}
+${rUpcoming()}
+<div class="cd"><div class="cd-h"><span class="cd-t">All Campaigns</span></div><div class="cd-b">${rCList()}</div></div>`}
+
+function selDay(d){S.selDay=S.selDay===d?null:d;R();setTimeout(()=>{const el=document.getElementById('upcoming');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},50)}
+
+function rUpcoming(){
+const m=S.calM,y=S.calY;
+// Get deliverables for this month, sorted by due date
+let dels=[];
+if(S.months[m]){CK.forEach((k,ki)=>{const c=S.months[m][k];(c.deliverables||[]).forEach((d,di)=>{
+if(d.due){const dd=new Date(d.due);if(dd.getMonth()===m&&dd.getFullYear()===y){
+dels.push({...d,day:dd.getDate(),ci:ki,cn:c.name,ct:c.type,ck:k,month:m,di:di})}}})})}
+dels.sort((a,b)=>a.day-b.day);
+
+// Filter by selected day if any
+let title='Upcoming Deliverables';
+let filtered=dels;
+let dayFilter='';
+if(S.selDay!==null){
+filtered=dels.filter(d=>d.day===S.selDay);
+title=`Deliverables for ${S.selDay} ${MN[m]}`;
+dayFilter=`<div class="day-filter"><span>Showing: ${S.selDay} ${MN[m]} ${y}</span><button onclick="S.selDay=null;R()">✕ Clear</button></div>`}
+
+let h=`<div class="cd" id="upcoming"><div class="cd-h"><span class="cd-t">${title}</span><span style="font-size:12px;color:var(--g500)">${MN[m]} ${y} · ${filtered.length} deliverable${filtered.length!==1?'s':''}</span></div><div class="cd-b">${dayFilter}`;
+
+if(!filtered.length){
+h+=`<div style="color:var(--g500);font-size:14px;padding:8px 0">${S.selDay!==null?'No deliverables due on this day.':'No deliverables with due dates this month. Add due dates in the monthly tabs.'}</div>`
+}else{
+filtered.forEach(d=>{
+const uid=`ud-${d.month}-${d.ck}-${d.di}`;
+const isExp=S.expDel[uid];
+const stC=d.status==='Complete'?'sb-cp':d.status==='In Progress'?'sb-ip':d.status==='Review'?'sb-rv':'sb-ns';
+const apC=d.approval==='Approved'?'sb-ap':d.approval==='Rejected'?'sb-rj':d.approval==='Needs Changes'?'sb-nc':d.approval==='Pending'?'sb-pn':'';
+
+h+=`<div class="ud-item">
+<div class="ud-head" onclick="S.expDel['${uid}']=!S.expDel['${uid}'];R()">
+<div class="ud-color" style="background:${CC[d.ci]}"></div>
+<div class="ud-info">
+<div class="ud-title">${e(d.deliverable||d.subcat||'Deliverable')}</div>
+<div class="ud-meta">${e(d.cn)||'Unnamed'} · ${e(d.channel)} · ${e(d.assignee||'Unassigned')}</div>
+</div>
+<div class="ud-right">
+<div class="ud-due">${d.day} ${MN[m]}</div>
+<span class="sb ${stC}" style="margin-top:4px">${d.status||'—'}</span>
+</div>
+</div>
+<div class="ud-body${isExp?' open':''}">
+<div class="ud-detail">
+<div class="ud-field"><label>Campaign</label>${e(d.cn)||'—'}</div>
+<div class="ud-field"><label>Type</label>${e(d.ct)||'—'}</div>
+<div class="ud-field"><label>Channel</label>${e(d.channel)}</div>
+<div class="ud-field"><label>Sub-category</label>${e(d.subcat)||'—'}</div>
+<div class="ud-field"><label>Assignee</label>${e(d.assignee)||'—'}</div>
+<div class="ud-field"><label>Due Date</label>${fmtD(d.due)}</div>
+<div class="ud-field"><label>Status</label><span class="sb ${stC}">${d.status||'—'}</span></div>
+<div class="ud-field"><label>Approval</label>${d.approval?`<span class="sb ${apC}">${d.approval}</span>`:'Not submitted'}</div>
+${d.link?`<div class="ud-field"><label>Asset Link</label><a href="${e(d.link)}" target="_blank" style="color:var(--blue);text-decoration:none;font-size:13px">Open asset ↗</a></div>`:''}
+</div>
+${d.approvalFeedback?`<div style="margin-top:10px;padding:8px 12px;background:var(--g100);border-radius:6px;font-size:12px;color:var(--g700)"><strong>Feedback:</strong> ${e(d.approvalFeedback)}</div>`:''}
+<div class="ud-edit"><button onclick="goToTask(${d.month},'${d.ck}','${e(d.channel)}')">Edit Task →</button></div>
+</div></div>`})}
+h+='</div></div>';return h}
+
+function goToTask(m,ck,ch){S.tab='m'+m;S.exp[`${m}-${ck}`]=true;S.chE[`${m}-${ck}-${ch}`]=true;R()}
+
+function rCal(){
+const m=S.calM,y=S.calY;const f=new Date(y,m,1).getDay();const adj=(f+6)%7;const dim=new Date(y,m+1,0).getDate();const today=new Date();
+const mDels=[];const bars=[];
+if(S.months[m]){CK.forEach((k,ki)=>{const c=S.months[m][k];if(!c.name)return;
+// Campaign date range bar
+if(c.startDate||c.endDate){
+const sd=c.startDate?new Date(c.startDate):null;const ed=c.endDate?new Date(c.endDate):null;
+let bFrom=1,bTo=dim;
+if(sd&&sd.getMonth()===m&&sd.getFullYear()===y)bFrom=sd.getDate();
+else if(sd&&(sd.getFullYear()<y||(sd.getFullYear()===y&&sd.getMonth()<m)))bFrom=1;
+else if(sd)bFrom=-1;// campaign hasn't started this month
+if(ed&&ed.getMonth()===m&&ed.getFullYear()===y)bTo=ed.getDate();
+else if(ed&&(ed.getFullYear()>y||(ed.getFullYear()===y&&ed.getMonth()>m)))bTo=dim;
+else if(ed)bTo=-1;
+if(bFrom>0&&bTo>0)bars.push({name:c.name,ci:ki,from:bFrom,to:bTo})}
+// Deliverables on specific days
+(c.deliverables||[]).forEach(d=>{if(d.due){const dd=new Date(d.due);if(dd.getMonth()===m&&dd.getFullYear()===y)mDels.push({...d,day:dd.getDate(),ci:ki,cn:c.name})}})})}
+
+let cells='';['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>cells+=`<div class="cal-day-hd">${d}</div>`);
+for(let i=0;i<adj;i++)cells+='<div class="cal-cell empty"></div>';
+// Calculate bar positions (stacked)
+const barSlots={};bars.forEach((b,bi)=>{for(let d=b.from;d<=b.to;d++){if(!barSlots[d])barSlots[d]=[];barSlots[d].push(bi)}});
+
+for(let d=1;d<=dim;d++){
+const dt=new Date(y,m,d);const isTd=dt.toDateString()===today.toDateString();const isW=dt.getDay()===0||dt.getDay()===6;
+const dDels=mDels.filter(dl=>dl.day===d);
+let pips=dDels.map(dl=>`<div class="cpip p${dl.ci}" title="${e(dl.cn)}: ${e(dl.deliverable||dl.subcat)}">${e(dl.deliverable||dl.subcat||'Task')}</div>`).join('');
+// Campaign bars at bottom
+let barHtml='';
+bars.forEach((b,bi)=>{if(d>=b.from&&d<=b.to){
+const slot=(barSlots[d]||[]).indexOf(bi);
+const bottom=2+slot*8;const isF=d===b.from;const isL=d===b.to;
+barHtml+=`<div class="cbar" style="background:${CC[b.ci]};opacity:.6;bottom:${bottom}px;left:${isF?'3px':'0'};right:${isL?'3px':'0'};${isF?'border-radius:3px 0 0 3px;':''}${isL?'border-radius:0 3px 3px 0;':''}"></div>`;
+if(isF)barHtml+=`<div style="position:absolute;bottom:${bottom+6}px;left:3px;font-size:8px;font-weight:700;color:${CC[b.ci]};white-space:nowrap;pointer-events:none;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis">${e(b.name)}</div>`}});
+
+cells+=`<div class="cal-cell${isTd?' today':''}${isW?' wknd':''}${S.selDay===d&&S.calM===m?' selected':''}" style="position:relative;padding-bottom:${2+bars.length*8+4}px;cursor:pointer" onclick="selDay(${d})"><div class="cn">${d}</div>${pips}${barHtml}</div>`}
+
+return`<div class="cal"><div class="cal-hd"><div class="cal-nav"><button class="cal-btn" onclick="nCal(-1)">‹</button></div><div class="cal-title">${MN[m]} ${y}</div><div class="cal-nav"><button class="cal-btn" onclick="nCal(1)">›</button></div></div><div class="cal-grid">${cells}</div></div>`}
+
+function nCal(dir){S.calM+=dir;if(S.calM>11){S.calM=0;S.calY++}if(S.calM<0){S.calM=11;S.calY--}R()}
+
+function rCList(){
+let html='';
+for(let m=3;m<=11;m++){CK.forEach((k,ki)=>{const c=S.months[m][k];if(!c.name)return;
+const dels=c.deliverables||[];const dc=dels.filter(d=>d.status==='Complete').length;
+const pc=dels.filter(d=>d.approval==='Pending').length;
+const nc=dels.filter(d=>d.approval==='Needs Changes').length;
+const stC=c.status==='Active'?'sb-ip':c.status==='Complete'?'sb-cp':c.status==='Paused'?'sb-rv':'sb-ns';
+html+=`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--g200);cursor:pointer" onclick="go('m${m}')">
+<div style="width:4px;height:44px;border-radius:2px;background:${CC[ki]};flex-shrink:0"></div>
+<div style="flex:1"><div style="font-weight:600;font-size:15px">${e(c.name)}</div>
+<div style="font-size:12px;color:var(--g500);margin-top:2px">${MN[m]} · ${c.type||'—'} · ${c.goal||'—'}${c.startDate?' · '+fmtD(c.startDate)+(c.endDate?' – '+fmtD(c.endDate):''):''}</div></div>
+<div style="text-align:right"><span class="sb ${stC}">${c.status}</span>
+<div style="font-size:12px;color:var(--g500);margin-top:4px">${dc}/${dels.length} done${pc?' · <span style="color:var(--red)">'+pc+' pending</span>':''}${nc?' · <span style="color:var(--orange)">'+nc+' changes</span>':''}</div></div></div>`})}
+return html||'<div style="color:var(--g500);font-size:14px;padding:12px 0">No campaigns yet. Go to a monthly tab to create one.</div>'}
+
+function fmtD(s){if(!s)return'';const d=new Date(s);return d.getDate()+' '+MN[d.getMonth()]}
+
+// ── Month ──
+function rMon(el,m){
+let html='';
+CK.forEach((k,ki)=>{const c=S.months[m][k];const cid=`${m}-${k}`;const isO=S.exp[cid]===true;
+html+=`<div class="cc c${ki}"><div class="cch" onclick="S.exp['${cid}']=!S.exp['${cid}'];R()">
+<div><div class="clbl c${ki}">${CL[ki]}</div><div class="cnm">${c.name||'<span style="color:var(--g300)">Click to set up →</span>'}</div></div>
+<div style="display:flex;align-items:center;gap:12px">${c.deliverables.length?`<span style="font-size:12px;color:var(--g500)">${c.deliverables.filter(d=>d.status==='Complete').length}/${c.deliverables.length}</span>`:''}<span class="arw${isO?' open':''}">▼</span></div></div>
+<div class="cbody${isO?' open':''}">
+<div class="cinfo">
+<div class="fi"><label>Campaign Name</label><input value="${e(c.name)}" onchange="S.months[${m}]['${k}'].name=this.value;doSave();R()" placeholder="Enter name..."></div>
+<div class="fi"><label>Type</label><select onchange="S.months[${m}]['${k}'].type=this.value;doSave()"><option value="">Select...</option>${TY.map(t=>`<option${c.type===t?' selected':''}>${t}</option>`).join('')}</select></div>
+<div class="fi"><label>Goal</label><select onchange="S.months[${m}]['${k}'].goal=this.value;doSave()"><option value="">Select...</option>${GL.map(g=>`<option${c.goal===g?' selected':''}>${g}</option>`).join('')}</select></div>
+</div>
+<div class="cinfo2">
+<div class="fi"><label>Status</label><select onchange="S.months[${m}]['${k}'].status=this.value;doSave()"><option value="">Select...</option>${ST.map(s=>`<option${c.status===s?' selected':''}>${s}</option>`).join('')}</select></div>
+<div class="fi"><label>Start Date</label><input type="date" value="${c.startDate||''}" onchange="S.months[${m}]['${k}'].startDate=this.value;doSave()"></div>
+<div class="fi"><label>End Date</label><input type="date" value="${c.endDate||''}" onchange="S.months[${m}]['${k}'].endDate=this.value;doSave()"></div>
+<div></div>
+</div>
+${rChSections(m,k,ki)}
+</div></div>`});
+el.innerHTML=html}
+
+function rChSections(m,k,ki){
+let h='';
+Object.entries(CH).forEach(([ch,data])=>{const cid=`${m}-${k}-${ch}`;const isO=S.chE[cid];
+const dels=(S.months[m][k].deliverables||[]).filter(d=>d.channel===ch);
+h+=`<div class="chs"><div class="chh" style="background:${data.color}" onclick="S.chE['${cid}']=!S.chE['${cid}'];R()">
+<span>${ch}</span><div style="display:flex;align-items:center;gap:8px">${dels.length?`<span class="chc">${dels.length}</span>`:''}<span class="cha${isO?' open':''}">▼</span></div></div>
+<div class="chb${isO?' open':''}">
+${dels.map(d=>{const idx=S.months[m][k].deliverables.indexOf(d);return rDR(m,k,ch,data,d,idx)}).join('')}
+<div class="add-row" onclick="addD(${m},'${k}','${ch}')">+ Add ${ch} deliverable</div>
+</div></div>`;});return h}
+
+function rDR(m,k,ch,data,d,idx){
+const scs=Object.keys(data.sc);const items=d.subcat?data.sc[d.subcat]||[]:[];
+const apCls=d.approval==='Approved'?'approved':d.approval==='Rejected'?'rejected':d.approval==='Needs Changes'?'changes':d.approval==='Pending'?'pending':'';
+return`<div class="dr">
+<div class="dr-top">
+<select onchange="S.months[${m}]['${k}'].deliverables[${idx}].subcat=this.value;S.months[${m}]['${k}'].deliverables[${idx}].deliverable='';doSave();R()"><option value="">Sub-category...</option>${scs.map(s=>`<option${d.subcat===s?' selected':''}>${s}</option>`).join('')}</select>
+<select onchange="S.months[${m}]['${k}'].deliverables[${idx}].deliverable=this.value;doSave()"><option value="">Deliverable...</option>${items.map(i=>`<option${d.deliverable===i?' selected':''}>${i}</option>`).join('')}</select>
+<input placeholder="Assignee" value="${e(d.assignee||'')}" onchange="S.months[${m}]['${k}'].deliverables[${idx}].assignee=this.value;doSave()">
+<input type="date" value="${d.due||''}" onchange="S.months[${m}]['${k}'].deliverables[${idx}].due=this.value;doSave()">
+</div>
+<div class="dr-mid">
+<div class="dr-link"><input placeholder="Dropbox / asset link..." value="${e(d.link||'')}" onchange="S.months[${m}]['${k}'].deliverables[${idx}].link=this.value;doSave()">${d.link?`<a href="${e(d.link)}" target="_blank">Open ↗</a>`:''}</div>
+<select onchange="S.months[${m}]['${k}'].deliverables[${idx}].status=this.value;doSave()"><option value="">Status...</option>${DS.map(s=>`<option${d.status===s?' selected':''}>${s}</option>`).join('')}</select>
+<button class="sbtn${d.approval==='Needs Changes'||d.approval==='Rejected'?' resubmit':''}" onclick="subD(${m},'${k}',${idx})">${d.approval==='Needs Changes'||d.approval==='Rejected'?'Resubmit':'Submit'}</button>
+<button class="rm" onclick="S.months[${m}]['${k}'].deliverables.splice(${idx},1);doSave();R()">×</button>
+</div>
+${d.approval?`<div class="dr-feedback ${apCls}"><strong>${d.approval}</strong>${d.approvalFeedback?' — '+e(d.approvalFeedback):''}</div>`:''}</div>`}
+
+function addD(m,k,ch){S.months[m][k].deliverables.push({channel:ch,subcat:'',deliverable:'',assignee:'',due:'',status:'Not Started',approval:'',approvalFeedback:'',link:''});S.chE[`${m}-${k}-${ch}`]=true;doSave();R()}
+
+function subD(m,k,idx){const d=S.months[m][k].deliverables[idx];if(!d.deliverable&&!d.subcat){alert('Select a sub-category and deliverable first.');return}
+d.approval='Pending';d.approvalFeedback='';doSave();R()}
+
+// ── Approvals ──
+function rAppr(el){
+const all=allD().filter(d=>d.approval&&d.approval!=='');
+const fs=['all','Pending','Needs Changes','Approved','Rejected'];
+const fl=S.af==='all'?all:all.filter(d=>d.approval===S.af);
+
+let h=`<div class="ftabs">${fs.map(f=>`<div class="ft${S.af===f?' on':''}" onclick="S.af='${f}';R()">${f==='all'?'All':f} (${f==='all'?all.length:all.filter(d=>d.approval===f).length})</div>`).join('')}</div>`;
+if(!fl.length){h+='<div class="cd"><div class="cd-b" style="padding:24px 18px;color:var(--g500)">No deliverables in this category.</div></div>';el.innerHTML=h;return}
+
+fl.forEach(d=>{const uid=`${d.month}-${d.ck}-${d.di}`;
+const apCls=d.approval==='Approved'?'st-approved':d.approval==='Rejected'?'st-rejected':d.approval==='Needs Changes'?'st-changes':'';
+const isEditing=S.fbOpen[uid+'_edit'];
+h+=`<div class="appr ${apCls}">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div class="appr-meta"><span>${MN[d.month]}</span><span style="background:${CC[d.ci]}22;color:${CC[d.ci]}">${CL[d.ci]}</span><span>${e(d.cn)||'Unnamed'}</span><span>${e(d.channel)}</span>
+${d.assignee?`<span>👤 ${e(d.assignee)}</span>`:''}${d.due?`<span>📅 ${fmtD(d.due)}</span>`:''}</div>
+${d.approval!=='Pending'?`<button style="background:none;border:1px solid var(--g300);border-radius:14px;padding:4px 12px;font-family:var(--body-font);font-size:11px;font-weight:600;color:var(--g500);cursor:pointer;white-space:nowrap;transition:all .15s" onmouseover="this.style.borderColor='var(--warm)';this.style.color='var(--ink)'" onmouseout="this.style.borderColor='var(--g300)';this.style.color='var(--g500)'" onclick="S.fbOpen['${uid}_edit']=!S.fbOpen['${uid}_edit'];R()">✎ Edit</button>`:''}</div>
+<div class="appr-title">${e(d.deliverable||d.subcat||'Deliverable')}</div>
+${d.link?`<div class="appr-link">📎 <a href="${e(d.link)}" target="_blank">${e(d.link.length>50?d.link.slice(0,50)+'...':d.link)}</a></div>`:''}
+<div class="appr-detail">Status: <span class="sb ${d.status==='Complete'?'sb-cp':d.status==='In Progress'?'sb-ip':d.status==='Review'?'sb-rv':'sb-ns'}">${d.status||'—'}</span>
+&nbsp; Approval: <span class="sb ${d.approval==='Approved'?'sb-ap':d.approval==='Rejected'?'sb-rj':d.approval==='Needs Changes'?'sb-nc':'sb-pn'}">${d.approval}</span>
+${d.approvalFeedback?`<div style="margin-top:8px;padding:8px 12px;background:var(--g100);border-radius:6px;font-size:13px;color:var(--g700);font-style:italic">"${e(d.approvalFeedback)}"</div>`:''}</div>
+
+${d.approval==='Pending'?`<div class="appr-actions">
+<button class="abtn abtn-a" onclick="aAct(${d.month},'${d.ck}',${d.di},'Approved')">✓ Approve</button>
+<button class="abtn abtn-c" onclick="toggleFb('${uid}','Needs Changes')">⟳ Needs Changes</button>
+<button class="abtn abtn-r" onclick="toggleFb('${uid}','Rejected')">✗ Reject</button>
+</div>
+<div class="fb-box${S.fbOpen[uid]?' open':''}" id="fb-${uid}">
+<textarea id="fbt-${uid}" placeholder="Please leave your feedback here...">${e(S.fbOpen[uid+'_text']||'')}</textarea>
+<button class="abtn abtn-c fb-submit" onclick="submitFb(${d.month},'${d.ck}',${d.di},'${uid}')">Submit ${S.fbOpen[uid]||'Feedback'}</button>
+</div>`:''}
+
+${isEditing?`<div style="margin-top:12px;padding:14px;background:var(--g100);border-radius:var(--rs)">
+<div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--g500);margin-bottom:8px">Edit Decision</div>
+<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+<button class="abtn abtn-a" style="font-size:12px;padding:5px 14px" onclick="editAppr(${d.month},'${d.ck}',${d.di},'Approved','${uid}')">✓ Approve</button>
+<button class="abtn abtn-c" style="font-size:12px;padding:5px 14px" onclick="editAppr(${d.month},'${d.ck}',${d.di},'Needs Changes','${uid}')">⟳ Needs Changes</button>
+<button class="abtn abtn-r" style="font-size:12px;padding:5px 14px" onclick="editAppr(${d.month},'${d.ck}',${d.di},'Rejected','${uid}')">✗ Reject</button>
+<button class="abtn" style="font-size:12px;padding:5px 14px;background:var(--gold);color:var(--dark)" onclick="editAppr(${d.month},'${d.ck}',${d.di},'Pending','${uid}')">↩ Back to Pending</button>
+</div>
+<textarea id="efbt-${uid}" placeholder="Update your feedback (optional)..." style="width:100%;border:1px solid var(--g200);border-radius:6px;padding:8px;font-family:var(--body-font);font-size:13px;min-height:60px;outline:none;resize:vertical">${e(d.approvalFeedback||'')}</textarea>
+<div style="margin-top:8px;display:flex;gap:8px">
+<button class="abtn" style="font-size:12px;padding:5px 14px;background:var(--ink);color:var(--cream)" onclick="saveEditFb(${d.month},'${d.ck}',${d.di},'${uid}')">Save Feedback Only</button>
+<button style="background:none;border:none;font-size:12px;color:var(--g500);cursor:pointer" onclick="S.fbOpen['${uid}_edit']=false;R()">Cancel</button>
+</div></div>`:''}</div>`});
+el.innerHTML=h}
+
+function toggleFb(uid,decision){
+if(S.fbOpen[uid]===decision){S.fbOpen[uid]=null}else{S.fbOpen[uid]=decision}
+R()}
+
+function submitFb(m,k,idx,uid){
+const ta=document.getElementById('fbt-'+uid);
+const fb=ta?ta.value.trim():'';
+const decision=S.fbOpen[uid];
+if(!decision)return;
+S.months[m][k].deliverables[idx].approval=decision;
+S.months[m][k].deliverables[idx].approvalFeedback=fb;
+S.fbOpen[uid]=null;S.fbOpen[uid+'_text']='';
+doSave();R()}
+
+function aAct(m,k,idx,decision){S.months[m][k].deliverables[idx].approval=decision;S.months[m][k].deliverables[idx].approvalFeedback='';doSave();R()}
+
+function editAppr(m,k,idx,decision,uid){
+const ta=document.getElementById('efbt-'+uid);
+const fb=ta?ta.value.trim():'';
+S.months[m][k].deliverables[idx].approval=decision;
+if(fb)S.months[m][k].deliverables[idx].approvalFeedback=fb;
+S.fbOpen[uid+'_edit']=false;doSave();R()}
+
+function saveEditFb(m,k,idx,uid){
+const ta=document.getElementById('efbt-'+uid);
+const fb=ta?ta.value.trim():'';
+S.months[m][k].deliverables[idx].approvalFeedback=fb;
+S.fbOpen[uid+'_edit']=false;doSave();R()}
+
+// ── Framework ──
+function rFw(el){
+let h='<div class="cd"><div class="cd-h"><span class="cd-t">Campaign Types (A–G)</span></div><div class="cd-b">';
+const td={'A. Traffic & Discovery':'Bring people through the door. Footfall, enquiries, visibility.','B. Conversion & Seasonal':'Turn intent into sales. Timing-led. Not discounting.','C. Inventory & Focus':'Move specific stock or highlight existing pieces.','D. Transition':'Move JQ customers toward brand-led thinking.','E. Trust & Authority':'Build credibility & reassurance. Protect pricing.','F. Brand Storytelling':'Define what Astella stands for. Narrative-led.','G. Signature Product / Collection':'Elevate brand-defining pieces. Art-directed.'};
+TY.forEach(t=>{h+=`<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--g200)"><div style="font-weight:600;min-width:240px;font-size:14px">${t}</div><div style="color:var(--g500);font-size:14px">${td[t]||''}</div></div>`});
+h+='</div></div><div class="cd"><div class="cd-h"><span class="cd-t">Channels & Deliverables</span></div><div class="cd-b">';
+Object.entries(CH).forEach(([ch,data])=>{h+=`<div style="margin-bottom:16px"><div style="background:${data.dark};color:#fff;padding:10px 14px;border-radius:var(--rs) var(--rs) 0 0;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px">${ch}</div><div style="background:${data.color};padding:12px 14px;border-radius:0 0 var(--rs) var(--rs)">`;
+Object.entries(data.sc).forEach(([sc,items])=>{h+=`<div style="margin-bottom:10px"><div style="font-weight:600;font-size:13px;margin-bottom:4px">${sc}</div><div style="font-size:12px;color:var(--g700);line-height:1.8">${items.join(' · ')}</div></div>`});
+h+='</div></div>'});h+='</div></div>';el.innerHTML=h}
+
+// ── Settings ──
+function rSet(el){el.innerHTML=`<div class="settings-section"><h4>Backup & Restore</h4><p>Export your data as JSON. Import on any device.</p><button class="bd" onclick="expD()">Export Data</button><button class="bl" onclick="document.getElementById('impf').click()">Import Data</button></div><div class="settings-section"><h4>Danger Zone</h4><p>Permanently delete all data. Export first.</p><button class="bx" onclick="rstAll()">Reset All Data</button></div>`}
+function expD(){doSave();const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='astella-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(u)}
+function impData(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=function(x){try{S=JSON.parse(x.target.result);localStorage.setItem(SK,JSON.stringify(S));R();alert('Imported.')}catch(err){alert('Invalid file.')}};r.readAsText(f);ev.target.value=''}
+function rstAll(){if(confirm('Delete ALL data?'))if(confirm('Cannot be undone. Sure?')){localStorage.removeItem(SK);S=dS();R()}}
+
+document.addEventListener('input',()=>{clearTimeout(window._as);window._as=setTimeout(doSave,2000)});
+R();
+</script>
+</body>
+</html>
