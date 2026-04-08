@@ -179,7 +179,7 @@ h1,h2,h3,h4,.cd-t,.cal-title{font-family:var(--title-font)!important;letter-spac
 </head>
 <body>
 <div class="als-bar"><span class="als-name">ALEX LATTE</span><br><span class="als-studio">STUDIO</span></div>
-<div class="hdr"><h1><em>Astella</em> &nbsp;Command Centre</h1><div class="hdr-r"><span class="badge">Campaign Tracker</span><button class="sv" onclick="doSave()" id="sv">Save</button></div></div>
+<div class="hdr"><h1><em>Astella</em> &nbsp;Command Centre</h1><div class="hdr-r"><span id="sync-badge" style="font-size:11px;font-weight:600;letter-spacing:.5px">Loading...</span><span class="badge">Campaign Tracker</span><button class="sv" onclick="doSave()" id="sv">Save</button></div></div>
 <div class="wrap"><div class="tabs" id="tabs"></div><div id="ct"></div></div>
 <input type="file" id="impf" accept=".json" style="display:none" onchange="impData(event)">
 
@@ -201,15 +201,110 @@ const CL=['Main Campaign','Supporting 1','Supporting 2','Supporting 3'];
 const CK=['main','sup1','sup2','sup3'];
 const SK='astella-v3';
 
+// ═══ SUPABASE CONFIG ═══
+// REPLACE THESE WITH YOUR SUPABASE CREDENTIALS
+const SUPA_URL = 'https://srckljedhyrhpwwxrsxw.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyY2tsamVkaHlyaHB3d3hyc3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2MzcwNzYsImV4cCI6MjA5MTIxMzA3Nn0.3z496PLbTlcaAUdKLFprM4l0hDfW-lkwSX65lKviDLM';
+const SUPA_TABLE = 'tracker_state';
+const STATE_ID = 'astella-main'; // single row ID for shared state
+
+// Supabase REST helper
+async function supaFetch(method, body) {
+  const url = `${SUPA_URL}/rest/v1/${SUPA_TABLE}`;
+  const headers = {
+    'apikey': SUPA_KEY,
+    'Authorization': `Bearer ${SUPA_KEY}`,
+    'Content-Type': 'application/json',
+    'Prefer': method === 'POST' ? 'resolution=merge-duplicates' : 'return=representation'
+  };
+  if (method === 'GET') {
+    const r = await fetch(`${url}?id=eq.${STATE_ID}&select=data`, { headers });
+    const rows = await r.json();
+    return rows.length ? JSON.parse(rows[0].data) : null;
+  } else {
+    await fetch(url, {
+      method: 'POST',
+      headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: STATE_ID, data: JSON.stringify(body), updated_at: new Date().toISOString() })
+    });
+  }
+}
+
+let syncStatus = 'saved'; // 'saving', 'saved', 'error', 'loading'
+
 function dC(){return{name:'',type:'',goal:'',status:'Planning',startDate:'',endDate:'',deliverables:[]}}
 function dM(){const o={};CK.forEach(k=>o[k]=dC());return o}
 function dS(){const ms={};for(let m=3;m<=11;m++)ms[m]=dM();return{months:ms,tab:'dashboard',calM:new Date().getMonth(),calY:2026,exp:{},chE:{},af:'all',fbOpen:{},selDay:null,expDel:{}}}
 
-let S;try{const s=localStorage.getItem(SK);S=s?JSON.parse(s):dS()}catch(e){S=dS()}
-for(let m=3;m<=11;m++){if(!S.months[m])S.months[m]=dM();CK.forEach(k=>{if(!S.months[m][k])S.months[m][k]=dC();const c=S.months[m][k];if(!c.deliverables)c.deliverables=[];if(!c.startDate)c.startDate='';if(!c.endDate)c.endDate=''})}
-if(!S.exp)S.exp={};if(!S.chE)S.chE={};if(!S.af)S.af='all';if(!S.fbOpen)S.fbOpen={};if(!S.expDel)S.expDel={};if(S.selDay===undefined)S.selDay=null;
+let S = dS();
 
-function doSave(){localStorage.setItem(SK,JSON.stringify(S));const b=document.getElementById('sv');b.textContent='Saved';b.classList.add('saved');setTimeout(()=>{b.textContent='Save';b.classList.remove('saved')},1500)}
+// Load from Supabase first, fall back to localStorage
+async function loadState() {
+  syncStatus = 'loading'; updateSyncBadge();
+  try {
+    const remote = await supaFetch('GET');
+    if (remote && remote.months) {
+      S = remote;
+    } else {
+      // Try localStorage as fallback
+      try { const s = localStorage.getItem(SK); if (s) S = JSON.parse(s); } catch(e) {}
+      // Push to Supabase if we loaded from local
+      await supaFetch('POST', S);
+    }
+  } catch(err) {
+    console.log('Supabase unavailable, using localStorage', err);
+    try { const s = localStorage.getItem(SK); if (s) S = JSON.parse(s); } catch(e) {}
+  }
+  // Ensure all months exist
+  for(let m=3;m<=11;m++){if(!S.months[m])S.months[m]=dM();CK.forEach(k=>{if(!S.months[m][k])S.months[m][k]=dC();const c=S.months[m][k];if(!c.deliverables)c.deliverables=[];if(!c.startDate)c.startDate='';if(!c.endDate)c.endDate=''})}
+  if(!S.exp)S.exp={};if(!S.chE)S.chE={};if(!S.af)S.af='all';if(!S.fbOpen)S.fbOpen={};if(!S.expDel)S.expDel={};if(S.selDay===undefined)S.selDay=null;
+  syncStatus = 'saved'; updateSyncBadge();
+  R();
+}
+
+let _saveTimer = null;
+function doSave(){
+  // Always save to localStorage as backup
+  localStorage.setItem(SK,JSON.stringify(S));
+  // Debounced save to Supabase
+  syncStatus = 'saving'; updateSyncBadge();
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(async () => {
+    try {
+      await supaFetch('POST', S);
+      syncStatus = 'saved'; updateSyncBadge();
+    } catch(err) {
+      console.error('Save failed:', err);
+      syncStatus = 'error'; updateSyncBadge();
+    }
+  }, 1000);
+}
+
+function updateSyncBadge() {
+  const el = document.getElementById('sync-badge');
+  if (!el) return;
+  if (syncStatus === 'saving') { el.textContent = 'Saving...'; el.style.color = 'var(--gold)'; }
+  else if (syncStatus === 'saved') { el.textContent = 'Synced ✓'; el.style.color = 'var(--sage)'; }
+  else if (syncStatus === 'error') { el.textContent = 'Offline'; el.style.color = 'var(--red)'; }
+  else if (syncStatus === 'loading') { el.textContent = 'Loading...'; el.style.color = 'var(--gold)'; }
+}
+
+// Auto-refresh from Supabase every 30 seconds to pick up other people's changes
+setInterval(async () => {
+  if (syncStatus === 'saving') return; // don't overwrite while saving
+  try {
+    const remote = await supaFetch('GET');
+    if (remote && remote.months) {
+      // Preserve local UI state (tab, expanded panels etc)
+      const localUI = { tab: S.tab, calM: S.calM, calY: S.calY, exp: S.exp, chE: S.chE, af: S.af, fbOpen: S.fbOpen, selDay: S.selDay, expDel: S.expDel };
+      S = remote;
+      Object.assign(S, localUI);
+      for(let m=3;m<=11;m++){if(!S.months[m])S.months[m]=dM();CK.forEach(k=>{if(!S.months[m][k])S.months[m][k]=dC();const c=S.months[m][k];if(!c.deliverables)c.deliverables=[];if(!c.startDate)c.startDate='';if(!c.endDate)c.endDate=''})}
+      R();
+    }
+  } catch(e) {}
+}, 30000);
+
 function e(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 
 function allD(){const o=[];for(let m=3;m<=11;m++)CK.forEach((k,ki)=>{const c=S.months[m][k];(c.deliverables||[]).forEach((d,di)=>{o.push({...d,month:m,ck:k,ci:ki,cn:c.name,ct:c.type,di:di})})});return o}
@@ -516,7 +611,7 @@ function impData(ev){const f=ev.target.files[0];if(!f)return;const r=new FileRea
 function rstAll(){if(confirm('Delete ALL data?'))if(confirm('Cannot be undone. Sure?')){localStorage.removeItem(SK);S=dS();R()}}
 
 document.addEventListener('input',()=>{clearTimeout(window._as);window._as=setTimeout(doSave,2000)});
-R();
+loadState();
 </script>
 </body>
 </html>
